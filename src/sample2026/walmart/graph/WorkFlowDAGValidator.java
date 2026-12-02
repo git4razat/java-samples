@@ -24,7 +24,7 @@ public class WorkFlowDAGValidator {
             List<String> preqs = dependencies.getOrDefault(task, new ArrayList<>());
             for (String preq: preqs) {
                 if (!tasks.contains(preq))
-                    throw new IllegalArgumentException("Invalid preq , not part of input tasks");
+                    throw new IllegalArgumentException("Invalid preq , not part of input tasks :: " + preq);
                 graph.get(preq).add(task);
                 inDegree.put(task, inDegree.get(task)+1);
             }
@@ -60,6 +60,43 @@ public class WorkFlowDAGValidator {
         return topologicalOrder;
     }
 
+    public static void validateNoCycleDFS(List<String> tasks, Map<String, List<String>> dependencies) {
+        Map<String, Integer> visitedState = new HashMap<>();
+        for (String task: tasks) {
+            visitedState.put(task, 0);
+        }
+
+        for (String task: tasks) {
+            if (visitedState.get(task) == 0) {
+                List<String> currentPath = new ArrayList<>();
+                if (detectCycleDFS(task, dependencies, visitedState, currentPath))
+                    throw new IllegalStateException("Cycle Detected - Exact Cycle " + currentPath);
+            }
+        }
+    }
+
+    public static boolean detectCycleDFS(String task, Map<String, List<String>> dependencies,
+                                   Map<String, Integer> visitedState, List<String> currentPath) {
+        visitedState.put(task, 1);
+        currentPath.add(task);
+
+        List<String> preqs = dependencies.getOrDefault(task, Collections.emptyList());
+        for (String preq: preqs) {
+            int state = visitedState.getOrDefault(preq, 0);
+            if (state == 1) {
+                currentPath.add(preq);
+                return true;
+            } else if (state == 0) {
+                if (detectCycleDFS(preq, dependencies, visitedState, currentPath)) {
+                    return true;
+                }
+            }
+        }
+        currentPath.remove(currentPath.size() - 1);
+        visitedState.put(task, 2);
+        return false;
+    }
+
     public static void main(String[] args) {
         List<String> tasks = Arrays.asList("TaskA", "TaskB", "TaskC", "TaskD");
         Map<String, List<String>> dependencies = new HashMap<>();
@@ -72,8 +109,10 @@ public class WorkFlowDAGValidator {
         // Test cycle detection
         try {
             dependencies.put("TaskA", Collections.singletonList("TaskD")); // Creates A -> C -> D -> A cycle
-            getExecutionOrder(tasks, dependencies);
+            //getExecutionOrder(tasks, dependencies);
+            validateNoCycleDFS(tasks, dependencies);
         } catch (IllegalStateException e) {
+            e.printStackTrace();
             System.out.println("Cycle caught successfully: " + e.getMessage());
         }
     }

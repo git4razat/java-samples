@@ -16,7 +16,7 @@ public class SearchAutocompleteSystem {
 
         void updateSuggestions(String product) {
             topSuggestions.removeIf(p -> p.equals(product));
-
+            topSuggestions.add(product);
             // Maintain lexicographical order
             Collections.sort(topSuggestions);
             if (topSuggestions.size() > 3) {

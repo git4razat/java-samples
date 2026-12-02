@@ -20,9 +20,9 @@ public class BucketedSlidingTopKTracker {
         if (k <= 0 || numberOfBuckets <= 0 || bucketDurationMillis <= 0) {
             throw new IllegalArgumentException("Input details are invalid, please check..");
         }
-        this.k = k;
-        this.numberOfBuckets = numberOfBuckets;
-        this.bucketDurationMillis = bucketDurationMillis;
+        this.k = k;//3
+        this.numberOfBuckets = numberOfBuckets;//3
+        this.bucketDurationMillis = bucketDurationMillis;// 1000ms
 
         this.currentIndex = 0;
         this.lastBucketStartTime = System.currentTimeMillis();
@@ -48,7 +48,7 @@ public class BucketedSlidingTopKTracker {
                 while (now - lastBucketStartTime >= bucketDurationMillis) {
                     currentIndex = (currentIndex + 1) % numberOfBuckets;
                     buckets[currentIndex].clear(); // Wipes out stale data from the previous cycle
-                    lastBucketStartTime += bucketDurationMillis;
+                    lastBucketStartTime = lastBucketStartTime + bucketDurationMillis;
                 }
             } finally {
                 lock.unlock();

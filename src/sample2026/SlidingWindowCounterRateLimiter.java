@@ -5,9 +5,6 @@ import java.util.concurrent.locks.ReentrantLock;
 
 public class SlidingWindowCounterRateLimiter {
 
-    private final long windowSizeInMillis;
-    private final int maxLimit;
-
     // Encapsulated state for each individual user
     private static class WindowState {
         long currentWindowKey = 0;
@@ -18,6 +15,9 @@ public class SlidingWindowCounterRateLimiter {
         // Fine-grained lock specific ONLY to this user
         final ReentrantLock userLock = new ReentrantLock();
     }
+
+    private final long windowSizeInMillis;
+    private final int maxLimit;
 
     // Outer map stores isolated state per userId
     private final ConcurrentHashMap<String, WindowState> userStates = new ConcurrentHashMap<>();
@@ -45,6 +45,7 @@ public class SlidingWindowCounterRateLimiter {
         state.userLock.lock();
         try {
             // Check if we have transitioned into a new time window
+            //This means the user was active in the immediately preceding window.
             if (state.currentWindowKey != currentWindowKey) {
                 if (state.currentWindowKey == currentWindowKey - 1) {
                     // Immediate neighbor window: shift current to previous
@@ -65,7 +66,7 @@ public class SlidingWindowCounterRateLimiter {
 
             double estimatedRequests = (state.previousCount * weight) + state.currentCount;
 
-            if (estimatedRequests < maxLimit) {
+            if (estimatedRequests + 1 <= maxLimit) { // Added + 1 check for precise boundary enforcement
                 state.currentCount++;
                 return true;
             }
@@ -77,6 +78,12 @@ public class SlidingWindowCounterRateLimiter {
     }
 
     public static void main(String[] args) throws InterruptedException {
+//        for (int i = 0; i< 10; i++) {
+//            long now = System.currentTimeMillis();
+//            System.out.println(i+"::" + (now / 10000));
+//            Thread.sleep(3000);
+//        }
+
         // Allow max 3 requests per user per 2-second window
         SlidingWindowCounterRateLimiter limiter = new SlidingWindowCounterRateLimiter(2000, 3);
 
