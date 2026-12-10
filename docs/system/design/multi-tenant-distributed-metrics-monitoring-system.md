@@ -1,4 +1,4 @@
-# Multi-Tenant Distributed Metrics Monitoring System — Consolidated Design Document
+# Multi-Tenant Metrics Monitoring System
 
 ## 1. Problem Statement
 
