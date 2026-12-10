@@ -92,6 +92,34 @@ Assume a baseline fleet of:
 
 ---
 
+## X. Metric Taxonomy, Golden Signals & Example Payloads
+
+To prevent cardinality explosions (`max_active_series`) while enabling fast multi-region rollups, metrics are standardized across **Infrastructure**, **Service (Four Golden Signals)**, and **Business** layers using **bounded tags** (never high-cardinality IDs like `tx_id`, `user_id`, or `request_id`).
+
+### X.1 Four Golden Signals & Layered Metric Examples
+
+| Layer | Category / Golden Signal | Metric Name | Type | Bounded Tags (`key=value`) | Sample Value |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Infrastructure** | **Saturation** (CPU / Memory) | `node_cpu_utilization_ratio` | Gauge | `env="prod"`, `region="south-central-1"`, `cluster="sc1-prod-a"`, `node_pool="tsdb-hot"` | `0.74` (`74%`) |
+| **Infrastructure** | **Saturation** (Queue / Lag) | `kafka_consumer_group_lag_records` | Gauge | `env="prod"`, `region="south-central-1"`, `topic="metrics.raw.v1"`, `consumer_group="tsdb-ingester"` | `1420` |
+| **Infrastructure** | **Errors** (Storage / Disk) | `storage_write_errors_total` | Counter | `env="prod"`, `region="south-central-1"`, `store="tsdb-hot"`, `error_code="timeout"` | `3` |
+| **Service** | **Latency** (Golden Signal) | `http_request_duration_ms` | Histogram / Summary | `service="payments-orch"`, `env="prod"`, `route="/v1/charge"`, `status_class="2xx"` | `38.4` (`p99: 142.0`) |
+| **Service** | **Traffic** (Golden Signal) | `http_requests_total` | Counter | `service="payments-orch"`, `env="prod"`, `method="POST"`, `route="/v1/charge"` | `12450` |
+| **Service** | **Errors** (Golden Signal) | `http_request_errors_total` | Counter | `service="payments-orch"`, `env="prod"`, `route="/v1/charge"`, `status_code="503"` | `14` |
+| **Service** | **Saturation** (Golden Signal) | `db_connection_pool_in_use_ratio` | Gauge | `service="payment-core"`, `env="prod"`, `db_cluster="pg-payments-primary"` | `0.82` (`82%`) |
+| **Business** | **Throughput / Conversion** | `payments_authorized_total` | Counter | `service="payment-core"`, `env="prod"`, `payment_rail="upi"`, `currency="INR"`, `outcome="approved"` | `4890` |
+| **Business** | **Revenue / Volume** | `payment_settlement_amount_minor` | Counter / Histogram | `service="payments-settlement"`, `env="prod"`, `merchant_tier="enterprise"`, `currency="USD"` | `1250000` (`$12,500.00`) |
+| **Business** | **Domain Failure Rate** | `payments_declined_total` | Counter | `service="payment-core"`, `env="prod"`, `payment_rail="card"`, `decline_reason="insufficient_funds"` | `62` |
+
+### X.2 Cardinality & Aggregation Guardrails Illustrated by These Examples
+* **Bounded Tag Enforcement:** Tags such as `service`, `env`, `route` (normalized template, not raw path parameters), `status_class`, and `payment_rail` keep active series bounded; high-cardinality fields (`tx_id`, `customer_id`) belong in logs/traces, not metric tags.
+* **Cross-Region & Rollup Math:**
+  * **Additive Counters (`http_requests_total`, `payments_authorized_total`):** Sum safely across `south-central-1` and `us-east-1` after `(series_id, ts_ms)` deduplication.
+  * **Ratios (`node_cpu_utilization_ratio`, `db_connection_pool_in_use_ratio`):** Store `sum` and `count` (or raw numerator/denominator series) during downsampling so `avg = sum / count` remains exact.
+  * **Tail Latency (`http_request_duration_ms`):** Tracked via histogram buckets (`le`) so `p95`/`p99` can be aggregated accurately across pods, time buckets, and regions.
+
+---
+
 ## 4. API Design (Concrete Endpoints, Tenants & Regions)
 
 ### 4.1 Service Registration & Tenant Placement API
