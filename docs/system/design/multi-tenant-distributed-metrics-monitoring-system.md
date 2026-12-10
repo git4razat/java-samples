@@ -285,39 +285,96 @@ Content-Type: application/json
 
 - **Single-Region Query (`south-central-1` only):**
 ```http
-GET [https://query.metrics.internal/v1/metrics/query_range?tenant_id=tnt-payments-1&regions=south-central-1&query=avg(payment_tx_latency_ms](https://query.metrics.internal/v1/metrics/query_range?tenant_id=tnt-payments-1&regions=south-central-1&query=avg(payment_tx_latency_ms){service="payments-orch",env="prod"})&start=1796832540000&end=1796836140000&step_ms=60000
+POST https://query.metrics.internal/v1/metrics/query_range
 Authorization: Bearer <tenant_token_tnt_payments_1>
+Content-Type: application/json
+```
+
+**Request Payload**
+{
+  "tenant_id": "tnt-payments-1",
+  "regions": ["south-central-1"],
+  "query": "avg(payment_tx_latency_ms{env=\"prod\", status_class=\"2xx\"})",
+  "start_ms": 1796832540000,
+  "end_ms": 1796836140000,
+  "step_ms": 60000,
+  "options": {
+    "allow_partial": true,
+    "subquery_timeout_ms": 800
+  }
+}
+
 ```
 
 - **Cross-Region Query (`south-central-1` + `us-east-1` merged with deduplication):**
 ```http
-GET [https://query.metrics.internal/v1/metrics/query_range?tenant_id=tnt-payments-1&regions=south-central-1,us-east-1&query=avg(payment_tx_latency_ms](https://query.metrics.internal/v1/metrics/query_range?tenant_id=tnt-payments-1&regions=south-central-1,us-east-1&query=avg(payment_tx_latency_ms){env="prod"})&start=1796832540000&end=1796836140000&step_ms=60000
+POST https://query.metrics.internal/v1/metrics/query_range
 Authorization: Bearer <tenant_token_tnt_payments_1>
+Content-Type: application/json
 ```
 
-**Response Payload (`200 OK`):**
+**Request Payload**
 ```json
 {
+  "tenant_id": "tnt-payments-1",
+  "regions": ["south-central-1", "us-east-1"],
+  "query": "sum(rate(payments_authorized_total{env=\"prod\", payment_rail=\"upi\"}[1m]))",
+  "start_ms": 1796832540000,
+  "end_ms": 1796832720000,
+  "step_ms": 60000,
+  "options": {
+    "allow_partial": true,
+    "subquery_timeout_ms": 800,
+    "deduplicate": true
+  }
+}
+```
+
+```**Response Payload (`200 OK`)**
+{
   "status": "success",
+  "partial": false,
   "data": {
     "result_type": "matrix",
-    "sources_used": ["hot_tsdb", "s3_cold_rollup"],
+    "sources_used": ["hot_tsdb"],
     "queried_regions": ["south-central-1", "us-east-1"],
+    "unavailable_regions": [],
     "deduplicated_by": ["series_id", "ts_ms"],
     "max_replication_lag_sec": 1.4,
     "series": [
       {
-        "series_id": "ser_8841c09e12",
-        "metric": "payment_tx_latency_ms",
+        "series_id": "ser_91a84f2010",
+        "metric": "payments_authorized_total",
         "tags": {
           "env": "prod",
+          "payment_rail": "upi",
           "origin_region": "south-central-1"
         },
         "values": [
-          [1796832540000, 37.9],
-          [1796832600000, 39.1]
+          [1796832540000, 1420.0],
+          [1796832600000, 1495.0],
+          [1796832660000, 1510.0]
+        ]
+      },
+      {
+        "series_id": "ser_34c77b9104",
+        "metric": "payments_authorized_total",
+        "tags": {
+          "env": "prod",
+          "payment_rail": "upi",
+          "origin_region": "us-east-1"
+        },
+        "values": [
+          [1796832540000, 980.0],
+          [1796832600000, 1015.0],
+          [1796832660000, 1040.0]
         ]
       }
+    ],
+    "aggregated_total": [
+      [1796832540000, 2400.0],
+      [1796832600000, 2510.0],
+      [1796832660000, 2550.0]
     ]
   }
 }
