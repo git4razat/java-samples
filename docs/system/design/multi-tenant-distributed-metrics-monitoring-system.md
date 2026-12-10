@@ -329,8 +329,8 @@ Content-Type: application/json
   }
 }
 ```
-
-```**Response Payload (`200 OK`)**
+**Response Payload (`200 OK`)**
+```
 {
   "status": "success",
   "partial": false,
