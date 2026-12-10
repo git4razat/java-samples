@@ -291,6 +291,7 @@ Content-Type: application/json
 ```
 
 **Request Payload**
+```json
 {
   "tenant_id": "tnt-payments-1",
   "regions": ["south-central-1"],
@@ -303,7 +304,6 @@ Content-Type: application/json
     "subquery_timeout_ms": 800
   }
 }
-
 ```
 
 - **Cross-Region Query (`south-central-1` + `us-east-1` merged with deduplication):**
