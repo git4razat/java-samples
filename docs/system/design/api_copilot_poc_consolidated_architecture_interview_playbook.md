@@ -48,7 +48,7 @@
 
 ## 3. End-to-End Ingestion Architecture (Zero-Downtime Shadow Cutover)
 
-```
+```mermaid
 flowchart TD
     A[Curated Sources: OpenAPI Specs & ReadMe Docs] --> B[Stage 1: Ingestion Trigger & Source Verification]
     B --> C[Stage 2: Parsing & Security Sanitization]
@@ -120,7 +120,7 @@ A naive semantic cache can return wrong answers when two queries look similar in
 
 ## 5. Query, Retrieval & Context Assembly Pipeline
 
-```
+```mermaid
 flowchart TD
     Q[User Query + Auth Context] --> G[1. Pre-Retrieval Input Guardrail Cascade]
     G -- Blocked --> R[Canned Safe Refusal]
